@@ -1,6 +1,18 @@
-
+# Environment variables and secrets
 .env
+
+# Python virtual environments
 .venv/
+.venv-dbt/
+
+# Python generated files
 __pycache__/
 *.pyc
+
+# Logs
 logs/*
+**/logs/
+
+# dbt generated files
+dbt_project/target/
+dbt_project/dbt_packages/
