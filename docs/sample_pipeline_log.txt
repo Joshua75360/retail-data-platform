@@ -1,0 +1,64 @@
+﻿RETAIL DATA PLATFORM - SANITISED ETL LOG SAMPLE
+================================================
+
+1. CHUNKED ORDER ITEMS EXTRACTION
+
+2026-12-07 04:59:22 | INFO | order_items: extracted chunk of 500 records.
+2026-12-07 04:59:22 | INFO | order_items: extracted chunk of 500 records.
+2026-12-07 04:59:22 | INFO | order_items: extracted chunk of 500 records.
+2026-12-07 04:59:22 | INFO | order_items: extracted chunk of 500 records.
+2026-12-07 04:59:23 | INFO | order_items: extracted chunk of 500 records.
+2026-12-07 04:59:23 | INFO | order_items: extracted chunk of 151 records.
+2026-12-07 04:59:23 | INFO | order_items: total records extracted: 3651
+
+2. INCREMENTAL PIPELINE - SUCCESSFUL RUN 1
+
+2026-12-07 05:46:18 | INFO | INCREMENTAL PIPELINE STARTED
+2026-12-07 05:46:19 | INFO | Warehouse database connection successful on attempt 1.
+2026-12-07 05:46:19 | INFO | Pipeline run started. Run ID: 1
+2026-12-07 05:46:20 | INFO | Source database connection successful on attempt 1.
+2026-12-07 05:46:20 | INFO | Processing table: customers
+2026-12-07 05:46:21 | INFO | customers completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:46:21 | INFO | Processing table: addresses
+2026-12-07 05:46:21 | INFO | addresses completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:46:21 | INFO | Processing table: orders
+2026-12-07 05:46:21 | INFO | orders completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:46:21 | INFO | Processing table: order_items
+2026-12-07 05:46:21 | INFO | order_items completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:46:21 | INFO | Processing table: payments
+2026-12-07 05:46:21 | INFO | payments completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:46:21 | INFO | Pipeline run 1 completed successfully. Total rows read: 0. Total rows loaded: 0.
+2026-12-07 05:46:21 | INFO | INCREMENTAL PIPELINE FINISHED
+
+3. INCREMENTAL PIPELINE - SIMULATED FAILURE (RUN 2)
+
+2026-12-07 05:51:35 | INFO | INCREMENTAL PIPELINE STARTED
+2026-12-07 05:51:35 | INFO | Pipeline run started. Run ID: 2
+2026-12-07 05:51:37 | INFO | Processing table: customers
+2026-12-07 05:51:37 | ERROR | Incremental pipeline failed.
+2026-12-07 05:51:37 | ERROR | RuntimeError: Simulated extraction failure for failure-logging test
+
+4. INCREMENTAL PIPELINE - SUBSEQUENT SUCCESSFUL RUN (RUN 3)
+
+2026-12-07 05:55:01 | INFO | INCREMENTAL PIPELINE STARTED
+2026-12-07 05:55:02 | INFO | Warehouse database connection successful on attempt 1.
+2026-12-07 05:55:02 | INFO | Pipeline run started. Run ID: 3
+2026-12-07 05:55:03 | INFO | Source database connection successful on attempt 1.
+2026-12-07 05:55:04 | INFO | Processing table: customers
+2026-12-07 05:55:04 | INFO | customers completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:55:04 | INFO | Processing table: addresses
+2026-12-07 05:55:05 | INFO | addresses completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:55:05 | INFO | Processing table: orders
+2026-12-07 05:55:05 | INFO | orders completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:55:05 | INFO | Processing table: order_items
+2026-12-07 05:55:05 | INFO | order_items completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:55:05 | INFO | Processing table: payments
+2026-12-07 05:55:06 | INFO | payments completed. Rows read: 0. Rows loaded: 0.
+2026-12-07 05:55:06 | INFO | Pipeline run 3 completed successfully. Total rows read: 0. Total rows loaded: 0.
+2026-12-07 05:55:06 | INFO | INCREMENTAL PIPELINE FINISHED
+
+NOTE:
+This is a sanitised selection from the local ETL log.
+The incremental runs shown above found no new records to transfer.
+Run 2 was a deliberate simulated failure used to test error logging.
+Local connection details, file paths and traceback internals have been omitted.
