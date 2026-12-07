@@ -95,3 +95,81 @@ CREATE TABLE IF NOT EXISTS staging.payments (
 );
 
 
+-- ============================================================
+-- 8. ETL WATERMARKS
+-- Purpose: Track the last successful incremental extraction
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS staging.etl_watermarks (
+    table_name TEXT PRIMARY KEY,
+    last_successful_updated_at TIMESTAMPTZ NOT NULL,
+    recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- ============================================================
+-- 9. PIPELINE RUN LOG
+-- Purpose: Record each pipeline execution
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS staging.pipeline_run_log (
+    run_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    pipeline_name TEXT NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMPTZ,
+    run_status TEXT NOT NULL DEFAULT 'running',
+    total_rows_read BIGINT NOT NULL DEFAULT 0,
+    total_rows_loaded BIGINT NOT NULL DEFAULT 0,
+    error_message TEXT,
+
+    CONSTRAINT pipeline_run_log_status_check
+        CHECK (run_status IN ('running', 'success', 'failed')),
+
+    CONSTRAINT pipeline_run_log_rows_check
+        CHECK (
+            total_rows_read >= 0
+            AND total_rows_loaded >= 0
+        )
+);
+
+
+-- ============================================================
+-- 10. PIPELINE TABLE RUN LOG
+-- Purpose: Record extraction and loading statistics per table
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS staging.pipeline_table_run_log (
+    table_run_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id BIGINT NOT NULL,
+    table_name TEXT NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMPTZ,
+    run_status TEXT NOT NULL DEFAULT 'running',
+    rows_read BIGINT NOT NULL DEFAULT 0,
+    rows_loaded BIGINT NOT NULL DEFAULT 0,
+    error_message TEXT,
+
+    CONSTRAINT pipeline_table_run_log_run_fk
+        FOREIGN KEY (run_id)
+        REFERENCES staging.pipeline_run_log(run_id),
+
+    CONSTRAINT pipeline_table_run_log_status_check
+        CHECK (run_status IN ('running', 'success', 'failed')),
+
+    CONSTRAINT pipeline_table_run_log_rows_check
+        CHECK (
+            rows_read >= 0
+            AND rows_loaded >= 0
+        )
+);
+
+
+-- ============================================================
+-- INDEXES FOR PIPELINE RUN HISTORY
+-- ============================================================
+
+CREATE INDEX IF NOT EXISTS idx_pipeline_run_log_started_at
+    ON staging.pipeline_run_log (started_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_pipeline_table_run_log_run_id
+    ON staging.pipeline_table_run_log (run_id);
