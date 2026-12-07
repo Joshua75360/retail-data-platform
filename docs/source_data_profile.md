@@ -1,11 +1,22 @@
+
 # Source Data Profile
 
-## Database Information
-- Database: PostgreSQL
-- Schema: shop
-- Source: Supabase
+## 1. Database Information
 
-## Tables and Record Counts
+| Property | Details |
+|---|---|
+| Database type | PostgreSQL |
+| Source platform | Supabase |
+| Source schema | `shop` |
+| Number of source tables | 7 |
+
+The source database contains the retail application's operational data.
+The Python ETL pipeline extracts records from the source tables and loads
+them into the local PostgreSQL data warehouse.
+
+## 2. Tables and Record Counts
+
+The following record counts were obtained during source data profiling.
 
 | Table | Number of Records |
 |---|---:|
@@ -16,16 +27,47 @@
 | orders | 1,500 |
 | order_items | 3,651 |
 | payments | 1,583 |
+| **Total** | **7,565** |
 
-## Observations
+## 3. Data Structure and Observations
 
 - The source database contains seven tables in the `shop` schema.
-- The `customers` table contains 310 records, while the `orders` table contains 1,500 records, indicating that customers can place multiple orders.
-- The `order_items` table has the highest number of records at 3,651, which is expected because each order can contain multiple products.
-- The `payments` table contains 1,583 records, slightly more than the 1,500 orders, which may indicate that some orders have more than one payment record.
-- The `products` table contains 48 products grouped into 8 categories.
-- The `addresses` table contains 465 records for 310 customers, indicating that some customers have more than one address.
+- The `customers` table contains 310 customer records.
+- The `addresses` table contains 465 records. Further profiling confirmed that 155 customers have multiple addresses.
+- The `products` table contains 48 product records, while the `categories` table contains 8 category records.
+- The `orders` table contains 1,500 order records.
+- The `order_items` table contains 3,651 records, representing individual product items associated with orders.
+- The `payments` table contains 1,583 payment records. Further profiling confirmed that 99 orders have multiple payment records.
 
-## Conclusion
+## 4. Data Quality Observations
 
-The source database was successfully explored and contains seven tables in the `shop` schema. The data shows 310 customers, 1,500 orders, 3,651 order items, and 1,583 payments. The relatively high number of order items and payments confirms that the database contains transaction-level retail data suitable for building a data warehouse.
+Initial data quality profiling identified the following conditions:
+
+| Finding | Records Affected |
+|---|---:|
+| Customers with NULL email addresses | 15 |
+| Orders with negative total amounts | 1 |
+| Order items with negative quantities | 5 |
+| Products with NULL cost prices | 5 |
+| Orders with multiple payment records | 99 |
+| Customers with multiple addresses | 155 |
+
+These findings were documented for appropriate handling during
+warehouse transformation and reporting.
+
+NULL values and multiple related records are preserved where appropriate
+rather than being automatically replaced or discarded.
+
+See `docs/data_quality.md` for the detailed data quality assessment.
+
+## 5. Conclusion
+
+The source database contains 7,565 records across seven PostgreSQL tables
+in the `shop` schema.
+
+The data includes customer, address, product, category, order,
+order-item and payment information. The identified relationships and
+data quality conditions provide the basis for the Python ETL pipeline,
+dbt transformations and analytical warehouse models.
+
+The source database is treated as read-only during the extraction process.
