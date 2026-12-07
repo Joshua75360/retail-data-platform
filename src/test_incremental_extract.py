@@ -1,8 +1,12 @@
-
 from incremental_extract import (
     get_source_connection,
     get_source_current_time,
-    extract_incremental_table
+    extract_incremental_chunks
+)
+
+from incremental_pipeline import (
+    get_warehouse_connection,
+    get_watermark
 )
 
 from logger import logger
@@ -12,75 +16,62 @@ TABLE_NAME = "order_items"
 
 
 def main():
-    connection = None
+    source = None
+    warehouse = None
 
     try:
         logger.info("Starting incremental extraction test.")
 
-        connection = get_source_connection()
+        source = get_source_connection()
+        warehouse = get_warehouse_connection()
 
-        upper_boundary = get_source_current_time(connection)
+        upper_boundary = get_source_current_time(source)
+        last_watermark = get_watermark(warehouse, TABLE_NAME)
 
-        logger.info(
-            "Source upper boundary: %s",
-            upper_boundary
-        )
+        logger.info("Table: %s", TABLE_NAME)
+        logger.info("Last watermark: %s", last_watermark)
+        logger.info("Upper boundary: %s", upper_boundary)
 
-        # Use the initialized watermark from our project.
-        import psycopg2
-        import os
+        total_records = 0
+        total_chunks = 0
 
-        warehouse = psycopg2.connect(
-            host=os.getenv("WAREHOUSE_DB_HOST"),
-            port=int(os.getenv("WAREHOUSE_DB_PORT")),
-            dbname=os.getenv("WAREHOUSE_DB_NAME"),
-            user=os.getenv("WAREHOUSE_DB_USER"),
-            password=os.getenv("WAREHOUSE_DB_PASSWORD")
-        )
-
-        cursor = warehouse.cursor()
-
-        cursor.execute(
-            """
-            SELECT last_successful_updated_at
-            FROM staging.etl_watermarks
-            WHERE table_name = %s;
-            """,
-            (TABLE_NAME,)
-        )
-
-        result = cursor.fetchone()
-
-        if result is None:
-            raise ValueError("Watermark not found.")
-
-        last_watermark = result[0]
-
-        cursor.close()
-        warehouse.close()
-
-        data = extract_incremental_table(
-            connection,
+        for chunk in extract_incremental_chunks(
+            source,
             TABLE_NAME,
             last_watermark,
             upper_boundary
-        )
+        ):
+            chunk_count = len(chunk["rows"])
+
+            total_records += chunk_count
+            total_chunks += 1
+
+            logger.info(
+                "Chunk %s extracted: %s records.",
+                total_chunks,
+                chunk_count
+            )
 
         print("\n========== INCREMENTAL EXTRACTION TEST ==========")
         print("Table:", TABLE_NAME)
         print("Last watermark:", last_watermark)
         print("Upper boundary:", upper_boundary)
-        print("Records extracted:", len(data["rows"]))
-        print("Extraction test completed.")
+        print("Total chunks:", total_chunks)
+        print("Total records extracted:", total_records)
+        print("Incremental extraction test completed.")
 
     except Exception:
         logger.exception("Incremental extraction test failed.")
         raise
 
     finally:
-        if connection:
-            connection.close()
+        if source:
+            source.close()
             logger.info("Source connection closed.")
+
+        if warehouse:
+            warehouse.close()
+            logger.info("Warehouse connection closed.")
 
 
 if __name__ == "__main__":
