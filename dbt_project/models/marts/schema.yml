@@ -1,0 +1,265 @@
+
+version: 2
+
+models:
+
+  # -------------------------
+  # DIMENSION TABLES
+  # -------------------------
+
+  - name: dim_customer
+    description: "Customer dimension containing customer details and a deterministic surrogate key."
+    columns:
+      - name: customer_key
+        description: "Surrogate key identifying each customer."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        description: "Original customer business identifier."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_product
+    description: "Product dimension containing product details and pricing information."
+    columns:
+      - name: product_key
+        description: "Surrogate key identifying each product."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_id
+        description: "Original product business identifier."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: category_id
+        description: "Category associated with the product."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_id
+
+  - name: dim_category
+    description: "Product category dimension."
+    columns:
+      - name: category_key
+        description: "Surrogate key identifying each category."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: category_id
+        description: "Original category business identifier."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_payment_method
+    description: "Payment method dimension."
+    columns:
+      - name: payment_method_key
+        description: "Surrogate key identifying each payment method."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: payment_method
+        description: "Name of the payment method."
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - bank_transfer
+                  - ussd
+                  - pay_on_delivery
+                  - wallet
+                  - card
+
+  - name: dim_date
+    description: "Calendar dimension containing dates and calendar attributes."
+    columns:
+      - name: date_key
+        description: "Integer date key in YYYYMMDD format."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_date
+        description: "Actual calendar date."
+        data_tests:
+          - unique
+          - not_null
+
+  # -------------------------
+  # FACT TABLES
+  # -------------------------
+
+  - name: fact_orders
+    description: "Order-level fact table containing standardized order statuses and order details."
+    columns:
+      - name: order_id
+        description: "Unique identifier for each order."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        description: "Original customer business identifier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+
+      - name: customer_key
+        description: "Customer dimension surrogate key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+
+      - name: date_key
+        description: "Order date dimension key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: order_status
+        description: "Standardized order status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - completed
+                  - shipped
+                  - processing
+                  - cancelled
+                  - pending
+                  - refunded
+
+      - name: total_amount
+        description: "Total amount recorded for the order."
+        data_tests:
+          - not_null
+
+  - name: fact_order_items
+    description: "Order-item fact table containing product quantities, discounts and sales calculations."
+    columns:
+      - name: order_item_id
+        description: "Unique identifier for each order item."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        description: "Order associated with the item."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fact_orders')
+                field: order_id
+
+      - name: product_key
+        description: "Product dimension surrogate key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+
+      - name: customer_key
+        description: "Customer dimension surrogate key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+
+      - name: date_key
+        description: "Order date dimension key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: fact_payments
+    description: "Payment fact table containing payment attempts, statuses and payment amounts."
+    columns:
+      - name: payment_id
+        description: "Unique identifier for each payment."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        description: "Order associated with the payment."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fact_orders')
+                field: order_id
+
+      - name: customer_key
+        description: "Customer dimension surrogate key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+
+      - name: payment_method_key
+        description: "Payment method dimension surrogate key."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_method')
+                field: payment_method_key
+
+      - name: payment_date_key
+        description: "Date dimension key based on the actual payment date. NULL when paid_at is unavailable."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+      - name: payment_status
+        description: "Status of the payment transaction."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - successful
+                  - failed
+                  - pending
+                  - refunded
+
+      - name: amount
+        description: "Recorded payment amount."
+        data_tests:
+          - not_null

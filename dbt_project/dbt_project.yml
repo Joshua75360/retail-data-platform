@@ -1,0 +1,31 @@
+name: 'retail_data_platform'
+version: '1.0.0'
+config-version: 2
+
+profile: 'retail_data_platform'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  retail_data_platform:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+seeds:
+  retail_data_platform:
+    order_status_mapping:
+      +column_types:
+        source_status: varchar(50)
+        standardized_status: varchar(50)
+      +quote_columns: false
+      +header: true
